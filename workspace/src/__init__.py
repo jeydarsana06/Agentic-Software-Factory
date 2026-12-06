@@ -1,1 +1,1 @@
-# Package initialization for src
+# Student Management System - Source Package

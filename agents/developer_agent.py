@@ -32,10 +32,32 @@ class DeveloperAgent(BaseAgent):
             9. Include proper error handling.
             10. Implement database relationships correctly.
             11. Include appropriate comments and docstrings.
-            12. Generate meaningful unit tests.
+            12. Generate meaningful and executable unit tests.
+
             13. Ensure tests validate actual application features.
-            14. Include requirements.txt when dependencies are needed.
-            15. Include README.md explaining the application.
+
+            14. Use pytest consistently for all generated tests.
+
+            15. Every test file must include all required imports.
+
+            16. Every test function must contain a complete,
+                executable implementation.
+
+            17. Never generate empty or incomplete test blocks.
+
+            18. Every pytest.raises() statement must contain
+                a complete context manager block with a valid
+                statement inside it.
+
+            19. Every fixture must return the required test objects.
+
+            20. Ensure test function indentation and Python syntax
+                are valid.
+
+            21. Include pytest in requirements.txt whenever
+                pytest-based tests are generated.
+
+            22. Include README.md explaining the application.
 
             DOMAIN CONSISTENCY:
 
@@ -117,16 +139,35 @@ class DeveloperAgent(BaseAgent):
 
             3. Do not generate an unrelated application.
 
-            4. Generate all required source files, database
+                        4. Generate all required source files, database
                modules, application modules, unit tests,
                requirements.txt and README.md.
 
-            5. Return every file using the exact FILE format
-               specified in your instructions.
+            5. Use pytest as the testing framework.
 
-            6. Ensure every filename is on its own line.
+            6. Include all necessary imports in every test file,
+               including application classes and pytest.
 
-            7. Ensure every code block has a closing fence.
+            7. Complete every test function. Never leave empty
+               function bodies or incomplete context managers.
+
+            8. Every pytest.raises() block must contain the
+               operation expected to raise the exception.
+
+            9. Generate tests for normal operations, invalid
+               inputs, duplicate records and important edge cases.
+
+            10. Include pytest in requirements.txt.
+
+            11. Ensure the generated Python files are syntactically
+                valid and internally consistent.
+
+            12. Return every file using the exact FILE format
+                specified in your instructions.
+
+            13. Ensure every filename is on its own line.
+
+            14. Ensure every code block has a closing fence.
         """)
 
         if not result or not isinstance(result, str):

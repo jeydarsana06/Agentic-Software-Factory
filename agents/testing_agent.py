@@ -12,16 +12,13 @@ class TestingAgent(BaseAgent):
 
         super().__init__(
             name="Testing Agent",
-
             role="Software Testing Engineer",
-
             instructions="""
             You are an experienced software testing engineer.
 
             Your responsibility is to analyse software test results.
 
             Your tasks include:
-
             1. Identify the test cases executed.
             2. Analyse passed and failed tests.
             3. Identify errors and exceptions.
@@ -33,7 +30,6 @@ class TestingAgent(BaseAgent):
             Do not modify source code.
             Do not claim tests passed when they failed.
             """
-
         )
 
         self.workspace = (
@@ -42,15 +38,13 @@ class TestingAgent(BaseAgent):
 
     def execute_tests(self):
 
-        print("\nExecuting application tests...")
+        print("\nExecuting application tests using pytest...")
 
         result = subprocess.run(
             [
                 sys.executable,
                 "-m",
-                "unittest",
-                "discover",
-                "-s",
+                "pytest",
                 "tests",
                 "-v"
             ],
@@ -59,18 +53,23 @@ class TestingAgent(BaseAgent):
             text=True
         )
 
-        # unittest normally prints its summary to stderr.
         combined_output = result.stdout + "\n" + result.stderr
 
-        # Extract the number of executed tests.
+        # Count tests reported by pytest.
         match = re.search(
-            r"Ran\s+(\d+)\s+tests?",
+            r"(\d+)\s+(?:passed|failed|error|skipped|xfailed|xpassed)",
             combined_output
         )
 
-        test_count = int(match.group(1)) if match else 0
+        if match:
+            test_count = int(match.group(1))
+        else:
+            collected = re.search(
+                r"collected\s+(\d+)\s+items?",
+                combined_output
+            )
+            test_count = int(collected.group(1)) if collected else 0
 
-        # A successful result requires at least one executed test.
         result.test_count = test_count
 
         result.success = (
@@ -79,7 +78,6 @@ class TestingAgent(BaseAgent):
         )
 
         print("\n========== TEST EXECUTION SUMMARY ==========")
-
         print("Tests executed:", test_count)
         print("Exit code:", result.returncode)
 
@@ -87,6 +85,8 @@ class TestingAgent(BaseAgent):
             print("Testing status: PASSED")
         else:
             print("Testing status: FAILED")
+            print("\nTest output:")
+            print(combined_output)
 
         return result
 
@@ -95,7 +95,7 @@ class TestingAgent(BaseAgent):
         print("\nAnalysing test results...")
 
         test_output = f"""
-        TEST STANDARD OUTPUT:
+        TEST OUTPUT:
 
         {test_results.stdout}
 
@@ -127,7 +127,6 @@ class TestingAgent(BaseAgent):
         report = self.analyse_results(test_results)
 
         print("\n========== TESTING REPORT ==========")
-
         print(report)
 
         return report

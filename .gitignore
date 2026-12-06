@@ -34,3 +34,6 @@ desktop.ini
 
 # Log files
 *.log
+
+# Local project backups
+backup/
