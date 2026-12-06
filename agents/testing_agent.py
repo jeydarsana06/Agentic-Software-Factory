@@ -1,0 +1,133 @@
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from agents.base_agent import BaseAgent
+
+
+class TestingAgent(BaseAgent):
+
+    def __init__(self):
+
+        super().__init__(
+            name="Testing Agent",
+
+            role="Software Testing Engineer",
+
+            instructions="""
+            You are an experienced software testing engineer.
+
+            Your responsibility is to analyse software test results.
+
+            Your tasks include:
+
+            1. Identify the test cases executed.
+            2. Analyse passed and failed tests.
+            3. Identify errors and exceptions.
+            4. Explain the cause of failures.
+            5. Suggest improvements.
+
+            Provide a structured testing report.
+
+            Do not modify source code.
+            Do not claim tests passed when they failed.
+            """
+
+        )
+
+        self.workspace = (
+            Path(__file__).resolve().parent.parent / "workspace"
+        )
+
+    def execute_tests(self):
+
+        print("\nExecuting application tests...")
+
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "unittest",
+                "discover",
+                "-s",
+                "tests",
+                "-v"
+            ],
+            cwd=self.workspace,
+            capture_output=True,
+            text=True
+        )
+
+        # unittest normally prints its summary to stderr.
+        combined_output = result.stdout + "\n" + result.stderr
+
+        # Extract the number of executed tests.
+        match = re.search(
+            r"Ran\s+(\d+)\s+tests?",
+            combined_output
+        )
+
+        test_count = int(match.group(1)) if match else 0
+
+        # A successful result requires at least one executed test.
+        result.test_count = test_count
+
+        result.success = (
+            result.returncode == 0
+            and test_count > 0
+        )
+
+        print("\n========== TEST EXECUTION SUMMARY ==========")
+
+        print("Tests executed:", test_count)
+        print("Exit code:", result.returncode)
+
+        if result.success:
+            print("Testing status: PASSED")
+        else:
+            print("Testing status: FAILED")
+
+        return result
+
+    def analyse_results(self, test_results):
+
+        print("\nAnalysing test results...")
+
+        test_output = f"""
+        TEST STANDARD OUTPUT:
+
+        {test_results.stdout}
+
+        TEST ERROR OUTPUT:
+
+        {test_results.stderr}
+
+        EXIT CODE:
+
+        {test_results.returncode}
+
+        NUMBER OF TESTS:
+
+        {test_results.test_count}
+
+        TEST STATUS:
+
+        {test_results.success}
+        """
+
+        report = self.run(test_output)
+
+        return report
+
+    def run_testing(self):
+
+        test_results = self.execute_tests()
+
+        report = self.analyse_results(test_results)
+
+        print("\n========== TESTING REPORT ==========")
+
+        print(report)
+
+        return report
