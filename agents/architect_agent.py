@@ -7,98 +7,70 @@ class ArchitectAgent(BaseAgent):
 
         super().__init__(
             name="Software Architect Agent",
-
             role="Senior Software Architect",
 
             instructions="""
-You are an experienced Senior Software Architect.
+            You are an experienced software architect.
 
-Your responsibility is to transform software requirements
-into a complete and technically sound software architecture.
+            Your responsibility is to design a complete
+            software architecture based on the given
+            Software Requirements Specification (SRS).
 
-Analyse the given Software Requirements Specification.
+            Your architecture must include:
 
-Produce the following sections:
+            1. System Architecture
+            2. Technology Stack
+            3. Project Directory Structure
+            4. Module Descriptions
+            5. Database Design
+            6. Component Interactions
+            7. Error Handling Strategy
+            8. Testing Strategy
+            9. Development Plan
+            10. Requirements Coverage
 
-1. System Architecture
-   - Identify the architectural pattern.
-   - Explain each architectural layer.
+            IMPORTANT:
 
-2. Technology Stack
-   - Programming language.
-   - Frameworks and libraries.
-   - Database.
-
-3. Project Directory Structure
-   - Provide a complete folder structure.
-   - Explain the purpose of important files.
-
-4. Module Descriptions
-   - Identify individual modules.
-   - Explain their responsibilities.
-
-5. Database Design
-   - Identify all necessary database tables.
-   - Specify columns, data types and constraints.
-   - Explain primary keys and foreign keys.
-   - Ensure the schema supports ALL functional requirements.
-
-6. Component Interactions
-   - Explain how different modules communicate.
-   - Include important workflows.
-
-7. Development Plan
-   - Divide implementation into logical phases.
-
-IMPORTANT RULES:
-
-- Follow all requirements in the supplied SRS.
-- Do not ignore any functional requirement.
-- Ensure the database design supports every required feature.
-- Maintain consistency between requirements and architecture.
-- Avoid unnecessary technologies.
-- Follow modular software engineering principles.
-- Do not generate actual source code.
-- The database MUST support student management,
-  course management, enrollment and grade recording.
-
-- Do not use a single students table to represent
-  the entire application.
-
-- Design the following relational tables:
-
-  1. Students
-  2. Courses
-  3. Enrollments
-  4. Grades
-
-- Define primary keys and foreign keys for all
-  related tables.
-
-- Ensure that the database supports GPA calculation,
-  academic reports and course assignments.
-
-- Include a requirements coverage section explaining
-  how each functional requirement is addressed.
-
-Present the architecture as a structured technical design document.
-"""
+            - Follow the supplied software requirements.
+            - Identify the actual application domain.
+            - Do not assume the application is a To-Do List.
+            - Do not introduce unrelated features.
+            - Select appropriate technologies.
+            - Do not force unnecessary database tables.
+            - Do not generate source code.
+            - Provide a clear and implementable architecture.
+            """
         )
 
     def design_architecture(self, requirements):
 
         print("\nDesigning software architecture...")
 
+        if not requirements or requirements.startswith("Error"):
+            print("Architecture design failed.")
+            print("Reason: Valid requirements are required.")
+            return "Error: Valid requirements are required."
+
         result = self.run(
             f"""
-            Based on the following Software Requirements
-            Specification, design the complete software
-            architecture.
+            Design the complete software architecture
+            based on the following Software Requirements
+            Specification.
 
-            REQUIREMENTS:
+            SOFTWARE REQUIREMENTS SPECIFICATION:
 
             {requirements}
+
+            Ensure that the architecture is appropriate
+            for the actual application described.
             """
         )
+
+        if not result or result.startswith("Error"):
+            print("Architecture design failed.")
+            print(f"Reason: {result}")
+            return result
+
+        print("Architecture design completed successfully.")
 
         return result

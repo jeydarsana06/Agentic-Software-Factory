@@ -7,7 +7,6 @@ class DebuggingAgent(BaseAgent):
 
         super().__init__(
             name="Debugging Agent",
-
             role="Software Debugging Engineer",
 
             instructions="""
@@ -21,14 +20,12 @@ class DebuggingAgent(BaseAgent):
             1. Examine test execution results.
             2. Identify failed test cases.
             3. Analyse error messages and exceptions.
-            4. Identify the possible root cause of each failure.
-            5. Recommend appropriate code corrections.
-            6. Explain why the proposed corrections solve the issue.
+            4. Identify possible root causes.
+            5. Recommend specific code corrections.
+            6. Explain why the corrections solve the issue.
             7. Suggest ways to prevent similar errors.
 
             OUTPUT FORMAT:
-
-            Provide a structured debugging report containing:
 
             1. Error Summary
             2. Failed Test Cases
@@ -39,9 +36,9 @@ class DebuggingAgent(BaseAgent):
 
             IMPORTANT:
 
-            - Do not invent errors that are not present.
-            - If all tests pass, clearly state that no failures
-              were identified.
+            - Do not invent errors.
+            - Analyse the actual test output.
+            - Do not claim tests passed when they failed.
             - Do not modify source code directly.
             - Provide clear and actionable recommendations.
             """
@@ -51,20 +48,54 @@ class DebuggingAgent(BaseAgent):
 
         print("\nAnalysing software errors...")
 
+        if isinstance(test_results, dict):
+
+            test_information = f"""
+            TEST EXIT CODE:
+            {test_results.get('returncode')}
+
+            TOTAL TESTS:
+            {test_results.get('test_count')}
+
+            PASSED:
+            {test_results.get('passed', 0)}
+
+            FAILED:
+            {test_results.get('failed', 0)}
+
+            ERRORS:
+            {test_results.get('errors', 0)}
+
+            SKIPPED:
+            {test_results.get('skipped', 0)}
+
+            STANDARD OUTPUT:
+            {test_results.get('stdout', '')}
+
+            ERROR OUTPUT:
+            {test_results.get('stderr', '')}
+            """
+
+        else:
+            test_information = str(test_results)
+
         result = self.run(
             f"""
             Analyse the following software testing results.
 
-            Identify any failures, exceptions, and possible
-            root causes.
+            Identify failures, exceptions and possible root causes.
 
-            Recommend appropriate corrections.
+            Recommend specific corrections.
 
             TEST RESULTS:
 
-            {test_results}
+            {test_information}
             """
         )
+
+        if not result or result.startswith("Error"):
+            print("Debugging analysis failed.")
+            return result
 
         return result
 

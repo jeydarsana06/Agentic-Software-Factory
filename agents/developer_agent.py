@@ -35,45 +35,27 @@ class DeveloperAgent(BaseAgent):
             12. Generate meaningful and executable unit tests.
 
             13. Ensure tests validate actual application features.
-
             14. Use pytest consistently for all generated tests.
-
             15. Every test file must include all required imports.
-
             16. Every test function must contain a complete,
                 executable implementation.
-
             17. Never generate empty or incomplete test blocks.
-
             18. Every pytest.raises() statement must contain
                 a complete context manager block with a valid
                 statement inside it.
-
             19. Every fixture must return the required test objects.
-
             20. Ensure test function indentation and Python syntax
                 are valid.
-
             21. Include pytest in requirements.txt whenever
                 pytest-based tests are generated.
-
             22. Include README.md explaining the application.
 
             DOMAIN CONSISTENCY:
 
             The original user request is the primary description.
 
-            For example, if the user requests a Student Management
-            System, implement:
-            - Student management
-            - Student CRUD operations
-            - Course management
-            - Student enrollments
-            - Grade assignment
-            - GPA calculation
-
-            Do not generate unrelated Agent, Task, or ExecutionLog
-            management modules for a Student Management System.
+            Implement the features relevant to the requested
+            application. Do not introduce unrelated modules.
 
             DATABASE:
 
@@ -139,76 +121,66 @@ class DeveloperAgent(BaseAgent):
 
             3. Do not generate an unrelated application.
 
-                        4. Generate all required source files, database
+            4. Generate all required source files, database
                modules, application modules, unit tests,
                requirements.txt and README.md.
 
             5. Use pytest as the testing framework.
 
-            6. Include all necessary imports in every test file,
-               including application classes and pytest.
+            6. Include all necessary imports in every test file.
 
             7. Complete every test function. Never leave empty
                function bodies or incomplete context managers.
 
-            8. Every pytest.raises() block must contain the
-               operation expected to raise the exception.
-
-            9. Generate tests for normal operations, invalid
+            8. Generate tests for normal operations, invalid
                inputs, duplicate records and important edge cases.
 
-            10. Include pytest in requirements.txt.
+            9. Include pytest in requirements.txt.
 
-            11. Ensure the generated Python files are syntactically
+            10. Ensure generated Python files are syntactically
                 valid and internally consistent.
 
-            12. Return every file using the exact FILE format
+            11. Return every file using the exact FILE format
                 specified in your instructions.
 
-            13. Ensure every filename is on its own line.
+            12. Ensure every filename is on its own line.
 
-            14. Ensure every code block has a closing fence.
+            13. Ensure every code block has a closing fence.
         """)
 
         if not result or not isinstance(result, str):
-
             print("ERROR: No valid code generation response.")
-
             return "Error: Developer Agent received an invalid response."
 
         if result.startswith("Error"):
-
             print(result)
-
             return result
 
         print("Code generation response received successfully.")
-
         print("Generated response length:", len(result))
 
         return result
 
-    def save_generated_files(self, generated_code):
+    def save_generated_files(
+        self,
+        generated_code,
+        project_directory,
+        overwrite=False
+    ):
 
         print("\nSaving generated project files...")
 
         if not generated_code or not isinstance(generated_code, str):
-
             print("Error: No valid code was generated.")
-
             return 0
 
         if generated_code.startswith("Error"):
-
             print(generated_code)
-
             return 0
 
-        workspace = (
-            Path(__file__).resolve().parent.parent / "workspace"
-        )
+        project_directory = Path(project_directory).resolve()
 
-        workspace.mkdir(
+        project_directory.mkdir(
             parents=True,
             exist_ok=True
         )
@@ -216,62 +188,44 @@ class DeveloperAgent(BaseAgent):
         lines = generated_code.splitlines()
 
         saved_count = 0
-
+        skipped_count = 0
         i = 0
 
         while i < len(lines):
 
             current_line = lines[i].strip()
 
-            # Identify the beginning of a file block.
             if not current_line.startswith("FILE:"):
-
                 i += 1
-
                 continue
 
-            # Extract the filename only.
             file_path = current_line[len("FILE:"):].strip()
-
             i += 1
 
-            # Verify the opening code fence.
             if (
                 i >= len(lines)
                 or not lines[i].strip().startswith("```")
             ):
-
-                print(
-                    f"Skipped malformed file block: {file_path}"
-                )
-
+                print(f"Skipped malformed file block: {file_path}")
+                skipped_count += 1
                 continue
 
-            # Skip the opening code fence.
             i += 1
 
             content_lines = []
 
-            # Collect file content until the closing code fence.
             while (
                 i < len(lines)
                 and lines[i].strip() != "```"
             ):
-
                 content_lines.append(lines[i])
-
                 i += 1
 
-            # Verify that a closing code fence exists.
             if i >= len(lines):
-
-                print(
-                    f"Skipped incomplete file block: {file_path}"
-                )
-
+                print(f"Skipped incomplete file block: {file_path}")
+                skipped_count += 1
                 break
 
-            # Skip the closing code fence.
             i += 1
 
             content = "\n".join(content_lines)
@@ -280,63 +234,59 @@ class DeveloperAgent(BaseAgent):
 
                 relative_path = Path(file_path)
 
-                # Reject absolute paths.
                 if relative_path.is_absolute():
-
-                    print(
-                        f"Skipped absolute path: {file_path}"
-                    )
-
+                    print(f"Skipped absolute path: {file_path}")
+                    skipped_count += 1
                     continue
 
                 target_path = (
-                    workspace / relative_path
+                    project_directory / relative_path
                 ).resolve()
 
-                # Prevent writing outside the workspace.
-                if not target_path.is_relative_to(
-                    workspace.resolve()
-                ):
-
-                    print(
-                        f"Skipped unsafe path: {file_path}"
-                    )
-
+                if not target_path.is_relative_to(project_directory):
+                    print(f"Skipped unsafe path: {file_path}")
+                    skipped_count += 1
                     continue
 
-                # Reject empty files.
                 if not content.strip():
-
-                    print(
-                        f"Skipped empty file: {file_path}"
-                    )
-
+                    print(f"Skipped empty file: {file_path}")
+                    skipped_count += 1
                     continue
 
-                # Create parent directories if necessary.
+                if target_path.exists() and not overwrite:
+                    print(f"Skipped existing file: {file_path}")
+                    skipped_count += 1
+                    continue
+
                 target_path.parent.mkdir(
                     parents=True,
                     exist_ok=True
                 )
 
-                # Write the generated source code.
-                target_path.write_text(
-                    content.strip() + "\n",
-                    encoding="utf-8"
-                )
-
-                print(f"Created: {relative_path}")
+                if overwrite:
+                    target_path.write_text(
+                        content.strip() + "\n",
+                        encoding="utf-8"
+                    )
+                else:
+                    # Exclusive creation prevents accidental overwrites.
+                    with target_path.open(
+                        "x",
+                        encoding="utf-8"
+                    ) as file:
+                        file.write(content.strip() + "\n")
 
                 saved_count += 1
 
+            except FileExistsError:
+                print(f"Skipped existing file: {file_path}")
+                skipped_count += 1
+
             except (OSError, ValueError) as e:
+                print(f"Could not save {file_path}: {e}")
+                skipped_count += 1
 
-                print(
-                    f"Could not save {file_path}: {e}"
-                )
-
-        print(
-            f"\nTotal files created: {saved_count}"
-        )
+        print("\nTotal files created:", saved_count)
+        print("Total files skipped:", skipped_count)
 
         return saved_count

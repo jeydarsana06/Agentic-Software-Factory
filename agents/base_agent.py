@@ -1,3 +1,5 @@
+import time
+
 from google import genai
 from config import GEMINI_API_KEY
 
@@ -13,6 +15,8 @@ class BaseAgent:
         self.client = genai.Client(
             api_key=GEMINI_API_KEY
         )
+
+        self.max_retries = 3
 
         print(f"{self.name} initialized successfully!")
 
@@ -35,19 +39,68 @@ class BaseAgent:
         Complete your assigned task carefully.
         """
 
-        try:
+        for attempt in range(1, self.max_retries + 1):
 
-            response = self.client.models.generate_content(
-                model="gemini-3.5-flash-lite",
-                contents=prompt
-            )
+            try:
 
-            # Check whether Gemini returned a valid response
-            if response.text is None:
-                return "Error: Gemini returned an empty response."
+                response = self.client.models.generate_content(
+                    model="gemini-3.5-flash",
+                    contents=prompt
+                )
 
-            return response.text
+                if response.text is None:
+                    error_message = (
+                        f"Error in {self.name}: "
+                        "Gemini returned an empty response."
+                    )
 
-        except Exception as e:
+                    print(error_message)
+                    return error_message
 
-            return f"Error in {self.name}: {str(e)}"
+                return response.text
+
+            except Exception as e:
+
+                error_message = str(e)
+
+                is_temporary_error = any(
+                    code in error_message
+                    for code in [
+                        "503",
+                        "429",
+                        "500",
+                        "502",
+                        "504",
+                        "UNAVAILABLE",
+                        "RESOURCE_EXHAUSTED",
+                        "INTERNAL"
+                    ]
+                )
+
+                if is_temporary_error and attempt < self.max_retries:
+
+                    wait_time = 3 * (2 ** (attempt - 1))
+
+                    print(
+                        f"\nTemporary Gemini API error: {error_message}"
+                    )
+
+                    print(
+                        f"Retrying {self.name} "
+                        f"in {wait_time} seconds "
+                        f"(Attempt {attempt + 1}/{self.max_retries})..."
+                    )
+
+                    time.sleep(wait_time)
+
+                else:
+
+                    final_error = (
+                        f"Error in {self.name}: {error_message}"
+                    )
+
+                    print(f"\nAPI/Generation Error: {final_error}")
+
+                    return final_error
+
+        return f"Error in {self.name}: Maximum retry attempts exceeded."

@@ -1,5 +1,6 @@
-from agents.base_agent import BaseAgent
 from pathlib import Path
+
+from agents.base_agent import BaseAgent
 
 
 class DocumentationAgent(BaseAgent):
@@ -8,16 +9,14 @@ class DocumentationAgent(BaseAgent):
 
         super().__init__(
             name="Documentation Agent",
-
             role="Software Technical Documentation Engineer",
 
             instructions="""
             You are an experienced technical documentation engineer.
 
-            Your responsibility is to generate complete and clear
-            documentation for software projects.
+            Generate complete and accurate software documentation.
 
-            Prepare documentation containing:
+            Include:
 
             1. Project Overview
             2. Objectives
@@ -32,26 +31,16 @@ class DocumentationAgent(BaseAgent):
             11. Testing Summary
             12. Future Enhancements
 
-            IMPORTANT REQUIREMENTS:
+            IMPORTANT:
 
-            - Use the supplied requirements and architecture.
             - Describe the actual implemented application.
-            - Do not invent features that are not implemented.
-            - Use clear headings and structured Markdown.
-            - Include relevant code execution commands.
-            - Make the documentation beginner-friendly.
+            - Do not invent features.
+            - Use structured Markdown.
+            - Include relevant execution commands.
+            - Make documentation beginner-friendly.
 
-            Return the documentation in Markdown format.
+            Return documentation in Markdown format.
             """
-        )
-
-        self.documentation_folder = (
-            Path(__file__).resolve().parent.parent / "documentation"
-        )
-
-        self.documentation_folder.mkdir(
-            parents=True,
-            exist_ok=True
         )
 
     def generate_documentation(
@@ -63,31 +52,30 @@ class DocumentationAgent(BaseAgent):
 
         print("\nGenerating project documentation...")
 
-        result = self.run(
+        return self.run(
             f"""
             Generate complete technical documentation
             for the following software project.
 
-            PROJECT REQUIREMENTS:
-
+            REQUIREMENTS:
             {requirements}
 
-            SOFTWARE ARCHITECTURE:
-
+            ARCHITECTURE:
             {architecture}
 
-            TESTING RESULTS:
-
+            TEST RESULTS:
             {test_results}
 
-            Ensure the documentation accurately reflects
-            the supplied project information.
+            Ensure the documentation accurately describes
+            the supplied project.
             """
         )
 
-        return result
-
-    def save_documentation(self, documentation):
+    def save_documentation(
+        self,
+        documentation,
+        project_directory
+    ):
 
         print("\nSaving project documentation...")
 
@@ -95,19 +83,42 @@ class DocumentationAgent(BaseAgent):
             print("Error: No valid documentation was generated.")
             return False
 
-        if documentation.startswith("Error:"):
-            print(documentation)
+        if documentation.startswith("Error"):
+            print("Error: Documentation generation failed.")
             return False
 
+        project_directory = Path(project_directory).resolve()
+
+        documentation_folder = (
+            project_directory / "documentation"
+        )
+
         file_path = (
-            self.documentation_folder / "project_documentation.md"
+            documentation_folder / "project_documentation.md"
         )
 
-        file_path.write_text(
-            documentation,
-            encoding="utf-8"
-        )
+        try:
 
-        print(f"Documentation saved successfully: {file_path}")
+            documentation_folder.mkdir(
+                parents=True,
+                exist_ok=True
+            )
 
-        return True
+            file_path.write_text(
+                documentation,
+                encoding="utf-8"
+            )
+
+            print(
+                f"Documentation saved successfully: {file_path}"
+            )
+
+            return True
+
+        except OSError as error:
+
+            print(
+                f"Could not save documentation: {error}"
+            )
+
+            return False

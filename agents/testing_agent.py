@@ -32,63 +32,113 @@ class TestingAgent(BaseAgent):
             """
         )
 
-        self.workspace = (
-            Path(__file__).resolve().parent.parent / "workspace"
-        )
+    def execute_tests(self, project_directory):
 
-    def execute_tests(self):
+        project_directory = Path(project_directory).resolve()
 
         print("\nExecuting application tests using pytest...")
+        print("Project directory:", project_directory)
 
-        result = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "pytest",
-                "tests",
-                "-v"
-            ],
-            cwd=self.workspace,
-            capture_output=True,
-            text=True
-        )
+        if not project_directory.exists():
+            raise FileNotFoundError(
+                f"Project directory does not exist: {project_directory}"
+            )
+
+        tests_directory = project_directory / "tests"
+
+        if not tests_directory.is_dir():
+            raise FileNotFoundError(
+                f"Tests directory not found: {tests_directory}"
+            )
+
+        try:
+
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pytest",
+                    str(tests_directory),
+                    "-v"
+                ],
+                cwd=project_directory,
+                capture_output=True,
+                text=True,
+                timeout=60
+            )
+
+        except subprocess.TimeoutExpired:
+
+            print("Testing timed out after 60 seconds.")
+
+            return {
+                "returncode": -1,
+                "test_count": 0,
+                "success": False,
+                "stdout": "",
+                "stderr": "Testing timed out after 60 seconds."
+            }
 
         combined_output = result.stdout + "\n" + result.stderr
 
-        # Count tests reported by pytest.
-        match = re.search(
-            r"(\d+)\s+(?:passed|failed|error|skipped|xfailed|xpassed)",
-            combined_output
+        # Extract test statistics from pytest's final summary.
+        summary_match = re.search(
+            r"=+\s*(.*?)\s*in\s+[\d.]+s\s*=+",
+            combined_output,
+            re.DOTALL
         )
 
-        if match:
-            test_count = int(match.group(1))
-        else:
-            collected = re.search(
-                r"collected\s+(\d+)\s+items?",
-                combined_output
-            )
-            test_count = int(collected.group(1)) if collected else 0
+        summary = summary_match.group(1) if summary_match else ""
 
-        result.test_count = test_count
+        passed = self._extract_count(summary, "passed")
+        failed = self._extract_count(summary, "failed")
+        errors = self._extract_count(summary, "error")
+        skipped = self._extract_count(summary, "skipped")
 
-        result.success = (
+        test_count = passed + failed + errors + skipped
+
+        success = (
             result.returncode == 0
             and test_count > 0
+            and failed == 0
+            and errors == 0
         )
 
         print("\n========== TEST EXECUTION SUMMARY ==========")
         print("Tests executed:", test_count)
-        print("Exit code:", result.returncode)
+        print("Passed:", passed)
+        print("Failed:", failed)
+        print("Errors:", errors)
+        print("Skipped:", skipped)
 
-        if result.success:
+        if success:
             print("Testing status: PASSED")
         else:
             print("Testing status: FAILED")
             print("\nTest output:")
             print(combined_output)
 
-        return result
+        return {
+            "returncode": result.returncode,
+            "test_count": test_count,
+            "passed": passed,
+            "failed": failed,
+            "errors": errors,
+            "skipped": skipped,
+            "success": success,
+            "stdout": result.stdout,
+            "stderr": result.stderr
+        }
+
+    @staticmethod
+    def _extract_count(summary, status):
+
+        match = re.search(
+            rf"(\d+)\s+{status}\b",
+            summary
+        )
+
+        return int(match.group(1)) if match else 0
 
     def analyse_results(self, test_results):
 
@@ -97,32 +147,32 @@ class TestingAgent(BaseAgent):
         test_output = f"""
         TEST OUTPUT:
 
-        {test_results.stdout}
+        {test_results["stdout"]}
 
         TEST ERROR OUTPUT:
 
-        {test_results.stderr}
+        {test_results["stderr"]}
 
         EXIT CODE:
 
-        {test_results.returncode}
+        {test_results["returncode"]}
 
         NUMBER OF TESTS:
 
-        {test_results.test_count}
+        {test_results["test_count"]}
 
         TEST STATUS:
 
-        {test_results.success}
+        {test_results["success"]}
         """
 
         report = self.run(test_output)
 
         return report
 
-    def run_testing(self):
+    def run_testing(self, project_directory):
 
-        test_results = self.execute_tests()
+        test_results = self.execute_tests(project_directory)
 
         report = self.analyse_results(test_results)
 
